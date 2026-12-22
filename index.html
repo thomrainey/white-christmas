@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101c17">
+<title>White Christmas</title>
+<style>
+  :root { --bg:#101c17; --surface:#17261f; --raised:#22362c; --fg:#f3eee4; --muted:#a8b8ae; --primary:#9e3832; --mark:#e4b4ae; --border:#31483d; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.45 "Outfit", "Avenir Next", system-ui, sans-serif; }
+  body { min-height:100dvh; }
+  main { max-width:40rem; margin:0 auto; padding:1.25rem 1.15rem 8.5rem; }
+  h1, h2, .num { font-family:Georgia, "Iowan Old Style", serif; font-weight:500; letter-spacing:-0.02em; }
+  h1 { font-size:2.6rem; line-height:1.05; margin:0.35rem 0 0.6rem; }
+  h2 { font-size:1.7rem; margin:0 0 0.4rem; }
+  p { margin:0.3rem 0; }
+  .eye { font-size:0.72rem; letter-spacing:0.16em; text-transform:uppercase; color:var(--muted); font-weight:600; }
+  .muted { color:var(--muted); }
+  button, .btn { font:inherit; color:inherit; cursor:pointer; border:0; background:transparent; }
+  .btn { display:flex; align-items:center; justify-content:center; min-height:3rem; width:100%; border-radius:0.6rem; padding:0.6rem 1rem; font-weight:600; }
+  .btn.primary { background:var(--primary); }
+  .btn.ghost { background:var(--raised); border:1px solid var(--border); }
+  .btn:disabled { opacity:0.4; cursor:default; }
+  .dock { position:fixed; left:0; right:0; bottom:0; padding:0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom)); background:linear-gradient(transparent, var(--bg) 18%); }
+  .dock .inner { max-width:40rem; margin:0 auto; display:flex; flex-direction:column; gap:0.45rem; background:var(--surface); border:1px solid var(--border); border-radius:0.9rem; padding:0.45rem; }
+  .card, .row { background:var(--surface); border:1px solid var(--border); border-radius:0.8rem; padding:0.85rem 0.95rem; }
+  .stack { display:flex; flex-direction:column; gap:0.6rem; }
+  .row { display:flex; align-items:center; gap:0.8rem; }
+  input, textarea { width:100%; min-height:3rem; border-radius:0.55rem; border:1px solid var(--border); background:var(--bg); color:var(--fg); font:inherit; padding:0.55rem 0.75rem; }
+  textarea { min-height:6rem; }
+  .alert { background:var(--primary); border-radius:0.55rem; padding:0.7rem 0.8rem; }
+  .grid4 { display:grid; grid-cols:4; grid-template-columns:repeat(4,1fr); gap:0.45rem; }
+  .grid4 button { min-height:3.4rem; border-radius:0.55rem; background:var(--raised); font-family:Georgia, serif; font-size:1.4rem; }
+  .grid4 button.on { background:var(--primary); }
+  .split { display:grid; grid-template-columns:1fr 1fr; gap:0.4rem; }
+  .onb { border-color:var(--mark); background:var(--raised); }
+  .tiny { font-size:0.9rem; }
+  .big { font-family:Georgia, serif; font-size:5.2rem; line-height:0.9; margin:0.2rem 0; }
+  .host { border:1px solid var(--mark); border-radius:0.6rem; padding:0.7rem 0.8rem; font-size:0.92rem; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:0.6rem; }
+  .link { color:var(--muted); min-height:2.6rem; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const CAP = 40;
+const KEY = "white-christmas-phone-v1";
+const SAMPLE = [
+  ["Maya Chen","plant","Olive tree in a clay pot"],
+  ["Jordan Hale","art","Oil of a winter window"],
+  ["Sam Okonkwo","plant","Variegated monstera"],
+  ["Riley Brooks","art","Ink fox on cream paper"],
+  ["Avery Singh","plant","String of pearls"],
+  ["Drew Alvarez","art","Abstract in cranberry and cream"],
+  ["Quinn Park","plant","White cyclamen"],
+  ["Noah Ibrahim","art","Photo of a snow field"],
+  ["Priya Nair","plant","Snake plant in a white pot"],
+  ["Chris Dalton","art","Watercolor of a red barn"],
+  ["Elena Voss","plant","Trailing pothos"],
+  ["Marcus Bell","art","Charcoal lighthouse sketch"],
+  ["Hana Sato","plant","White orchid"],
+  ["Luis Ortega","art","Small ceramic tile painting"],
+  ["Brooke Ellis","plant","Rosemary bush"],
+  ["Amir Hassan","art","Linocut of a pine branch"],
+  ["Grace Foley","plant","Fiddle leaf in a woven basket"],
+  ["Theo Nguyen","art","Pastel of a snowy stoop"],
+  ["Isla Ward","plant","Paperwhite bulbs"],
+  ["Ben Carter","art","Framed print of a frozen lake"],
+  ["Naomi Brooks","plant","Jade plant"],
+  ["Owen Blake","art","Oil study of a pear"],
+  ["Freya Lind","plant","Christmas cactus in bloom"],
+  ["Jules Park","art","Ink wash of three birds"],
+  ["Camila Ruiz","plant","Maidenhair fern"]
+];
+function uid(){ return crypto.randomUUID(); }
+function shuffle(items){ const a=items.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function blank(){ return { name:"White Christmas", maxSteals:3, finale:true, seat:"first-and-last", guests:[], turnByGuest:{}, bringerByGift:{}, holdings:[], nextIndex:0, responderId:null, blockedGift:null, phase:"setup", tagged:[], log:[], spotlight:null, past:[], notice:null, giftFocus:1, picked:null, panel:null }; }
+function load(){ try { const s=JSON.parse(localStorage.getItem(KEY)||""); return s && s.phase ? Object.assign(blank(), s) : blank(); } catch { return blank(); } }
+let S = load();
+function save(){ const { past, ...rest } = S; const slim = { ...rest, past: (past||[]).slice(-20) }; localStorage.setItem(KEY, JSON.stringify(slim)); S.past = slim.past; }
+function snap(){ const { past, notice, ...rest } = S; return structuredClone(rest); }
+function commit(next){ next.past = [...(S.past||[]), snap()].slice(-20); next.notice = next.notice ?? null; S = next; save(); draw(); }
+function guestById(id){ return S.guests.find(g => g.id===id) || null; }
+function guestByNumber(n){ const id = Object.keys(S.turnByGuest).find(k => S.turnByGuest[k]===n); return id ? guestById(id) : null; }
+function giftTitle(g){ const n=(g.note||"").trim(); return n || (g.kind==="art" ? "Untitled art" : "Untitled plant"); }
+function giftPhrase(g){ const n=(g.note||"").trim(); return n ? (g.kind+" , "+n) : g.kind; }
+function giftNumbers(){ return Object.keys(S.bringerByGift).map(Number).filter(n=>Number.isFinite(n)).sort((a,b)=>a-b); }
+function playSequence(){ const n=S.guests.length; const t=[]; if(S.seat==="last"){ for(let i=n;i>=1;i--) t.push(i); } else { for(let i=1;i<=n;i++) t.push(i); } return t; }
+function holdingOf(id){ return S.holdings.find(h=>h.holderId===id)||null; }
+function holdingByGift(n){ return S.holdings.find(h=>h.giftNumber===n)||null; }
+function isLocked(h){ return S.maxSteals>0 && h.steals>=S.maxSteals; }
+function unopened(){ const open=new Set(S.holdings.map(h=>h.giftNumber)); return giftNumbers().filter(n=>!open.has(n)); }
+function currentActor(){ if(S.phase==="finale") return guestByNumber(1); if(S.phase!=="play") return null; if(S.responderId) return guestById(S.responderId); const turn=playSequence()[S.nextIndex]; return turn==null?null:guestByNumber(turn); }
+function canSteal(n){ if(S.phase!=="play") return "Not during a turn."; if(S.maxSteals<=0) return "No stealing tonight."; const actor=currentActor(); if(!actor) return "Nobody is up."; if(holdingOf(actor.id)) return actor.name+" already has a gift."; const h=holdingByGift(n); if(!h) return "That gift isn't open."; if(h.holderId===actor.id) return "They already have it."; if(S.blockedGift===n) return "Just taken — call a different one."; if(isLocked(h)) return "Locked. It stays where it is."; return null; }
+function logLine(text){ return { id:uid(), text }; }
+function ready(list){ return list.map(g=>({...g, name:(g.name||"").trim().slice(0,40), note:(g.note||"").trim().slice(0,80)})).filter(g=>g.name); }
+function deal(){ if(S.phase!=="setup") return; const guests=ready(S.guests); if(guests.length<2){ S.notice="Add at least two people."; save(); draw(); return; } const byTurn=shuffle(guests), byGift=shuffle(guests); const turnByGuest={}, bringerByGift={}; byTurn.forEach((g,i)=>{ turnByGuest[g.id]=i+1; }); byGift.forEach((g,i)=>{ bringerByGift[String(i+1)]=g.id; }); commit({ ...S, guests, turnByGuest, bringerByGift, holdings:[], nextIndex:0, responderId:null, blockedGift:null, phase:"tag", tagged:[], log:[], spotlight:null, notice:null, giftFocus:1, panel:"numbers" }); }
+function begin(){ const first=guestByNumber(playSequence()[0]||1); commit({ ...S, phase:"play", nextIndex:0, responderId:null, blockedGift:null, spotlight:null, past:[], notice:null, panel:null, log:[logLine((first?first.name:"Number 1")+" opens the night.")] }); }
+function settle(draft, log, wasResponse){ const seq=playSequence.call({guests:draft.guests, seat:draft.seat}); let index=wasResponse?draft.nextIndex:draft.nextIndex+1; const nextLog=log.slice(); const holding=id=>draft.holdings.find(h=>h.holderId===id); const byNum=n=>{ const id=Object.keys(draft.turnByGuest).find(k=>draft.turnByGuest[k]===n); return draft.guests.find(g=>g.id===id)||null; }; while(index<seq.length){ const g=byNum(seq[index]); if(!g || !holding(g.id)) break; nextLog.push(logLine(g.name+" already has a gift, so we move on.")); index++; } let phase="play"; if(index>=seq.length){ const allow=draft.seat==="first-and-last" && draft.finale && draft.maxSteals>0; phase=allow?"finale":"done"; nextLog.push(logLine(phase==="finale"?((byNum(1)||{}).name||"Number 1")+" gets the last trade.":"Every gift has a home.")); } return { ...draft, log:nextLog, nextIndex:index, responderId:null, blockedGift:null, phase, notice:null }; }
+function openGift(n){ if(S.phase!=="play") return; const actor=currentActor(); if(!actor) return; if(holdingOf(actor.id)){ S.notice=actor.name+" already has a gift."; save(); draw(); return; } const ownerId=S.bringerByGift[String(n)]; if(!ownerId || holdingByGift(n)){ S.notice="That gift isn't available."; save(); draw(); return; } const owner=guestById(ownerId); const was=S.responderId!=null; const holdings=[...S.holdings, { giftNumber:n, ownerId:owner.id, holderId:actor.id, steals:0 }]; const text=actor.name+" called gift "+n+": "+owner.name+"'s "+giftPhrase(owner)+"."; const settled=settle({ ...S, holdings, spotlight:{ kind:"opened", giftNumber:n, actorId:actor.id }, panel:null }, [...S.log, logLine(text)], was); commit(settled); }
+function steal(n){ const reason=canSteal(n); if(reason){ S.notice=reason; save(); draw(); return; } const actor=currentActor(); const holding=holdingByGift(n); const victim=guestById(holding.holderId); const steals=holding.steals+1; const locked=S.maxSteals>0 && steals>=S.maxSteals; const holdings=S.holdings.map(h=>h.giftNumber===n?{...h, holderId:actor.id, steals}:h); const text=actor.name+" took gift "+n+" from "+victim.name+"."+(locked?" It's locked.":"")+" "+victim.name+" picks again."; commit({ ...S, holdings, responderId:victim.id, blockedGift:n, spotlight:{ kind:"stole", giftNumber:n, actorId:actor.id, fromId:victim.id }, log:[...S.log, logLine(text)], notice:null, panel:null }); }
+function finaleKeep(){ if(S.phase!=="finale") return; const p1=guestByNumber(1); commit({ ...S, phase:"done", spotlight:null, responderId:null, blockedGift:null, notice:null, log:[...S.log, logLine((p1?p1.name:"Number 1")+" keeps their gift. That's the room.")] }); }
+function finaleSwap(n){ if(S.phase!=="finale") return; const p1=guestByNumber(1); const mine=holdingOf(p1.id); const theirs=holdingByGift(n); if(!mine||!theirs||isLocked(theirs)||theirs.holderId===p1.id){ S.notice="That trade isn't available."; save(); draw(); return; } const other=guestById(theirs.holderId); const holdings=S.holdings.map(h=>{ if(h.giftNumber===mine.giftNumber) return {...h, holderId:other.id}; if(h.giftNumber===theirs.giftNumber) return {...h, holderId:p1.id, steals:h.steals+1}; return h; }); commit({ ...S, holdings, phase:"done", spotlight:{ kind:"stole", giftNumber:n, actorId:p1.id, fromId:other.id }, responderId:null, blockedGift:null, notice:null, log:[...S.log, logLine(p1.name+" traded with "+other.name+" for gift "+n+". That's the room.")] }); }
+function undo(){ const last=(S.past||[])[S.past.length-1]; if(!last){ S.notice="Nothing to undo."; save(); draw(); return; } S={ ...structuredClone(last), past:S.past.slice(0,-1), notice:null }; save(); draw(); }
+function esc(s){
+  return String(s ?? "").replace(/[&<>"']/g, function(c){
+    if (c === "&") return "&" + "amp;";
+    if (c === "<") return "&" + "lt;";
+    if (c === ">") return "&" + "gt;";
+    if (c === '"') return "&" + "quot;";
+    return "&" + "#39;";
+  });
+}
+function btn(label, act, extra, dis){ return `<button class="btn ${extra||"primary"}" data-act="${act}" ${dis?"disabled":""}>${label}</button>`; }
+function dock(html){ return `<div class="dock"><div class="inner">${html}</div></div>`; }
+function draw(){
+  const a=document.getElementById("app");
+  a.innerHTML = render()+ (S.phase==="setup" ? dock(btn(ready(S.guests).length<2?"Add at least two people":"Deal numbers for "+ready(S.guests).length, "deal", "primary", ready(S.guests).length<2)) : "");
+}
+function render(){
+  if(S.notice){ /* shown inside views */ }
+  if(S.phase==="setup") return setup();
+  if(S.phase==="tag") return tag();
+  return live();
+}
+function setup(){
+  const people=S.guests.map((g,i)=>`<div class="card"><div class="row"><strong style="width:1.4rem" class="muted">${i+1}</strong><input data-field="name" data-id="${g.id}" value="${esc(g.name)}" aria-label="Name ${i+1}"><button class="link" data-act="remove" data-id="${g.id}" aria-label="Remove ${esc(g.name)}">Remove</button></div><div class="split" style="margin-top:.5rem"><button class="btn ${g.kind==="plant"?"primary":"ghost"}" data-act="kind" data-id="${g.id}" data-kind="plant">Plant</button><button class="btn ${g.kind==="art"?"primary":"ghost"}" data-act="kind" data-id="${g.id}" data-kind="art">Art</button></div><input style="margin-top:.45rem" data-field="note" data-id="${g.id}" value="${esc(g.note)}" placeholder="${g.kind==="art"?"Oil of a winter window":"Olive tree"}" aria-label="Gift note"></div>`).join("");
+  return `<p class="eye">Host console</p><h1>White Christmas</h1><p class="muted">A white elephant for art and plants. Nothing gets wrapped. A hidden number does the hiding. This page stays on your phone.</p>
+  ${S.notice?`<p class="alert">${esc(S.notice)}</p>`:""}
+  <div class="stack" style="margin:1rem 0">
+    <div class="row"><span class="num" style="color:var(--mark);font-size:1.4rem">01</span><span><strong>Draw a number</strong><br><span class="muted tiny">When they pick.</span></span></div>
+    <div class="row"><span class="num" style="color:var(--mark);font-size:1.4rem">02</span><span><strong>Hide one on the gift</strong><br><span class="muted tiny">They call a number. They don't point.</span></span></div>
+    <div class="row"><span class="num" style="color:var(--mark);font-size:1.4rem">03</span><span><strong>Steal, then lock it</strong><br><span class="muted tiny">After a few steals the gift stays.</span></span></div>
+  </div>
+  <h2>The room</h2>
+  <p class="muted tiny">${S.guests.length? S.guests.length+" people.":"Add everyone bringing something."} A note is what gets revealed.</p>
+  <form id="add" class="row" style="margin:.6rem 0"><input id="draft" placeholder="Name" autocomplete="off"><button class="btn primary" style="width:auto" type="submit">Add</button></form>
+  <p><button class="link" data-act="paste-toggle">Paste a list</button> <button class="link" data-act="sample">Load 25 sample guests</button></p>
+  <div id="paste" style="display:none"><textarea id="pastebox" placeholder="One name per line"></textarea><button class="btn ghost" data-act="paste-add" style="margin-top:.4rem">Add these names</button></div>
+  <div class="stack" style="margin-top:.8rem">${people||`<p class="card muted">The room is empty.</p>`}</div>
+  <h2 style="margin-top:1.2rem">House rules</h2>
+  <button class="card ${S.seat==="first-and-last"?"onb":""}" data-act="seat" data-seat="first-and-last" style="width:100%;text-align:left;margin-bottom:.5rem"><strong>Number 1 opens, then trades last</strong><br><span class="muted tiny">The usual white elephant.</span></button>
+  <button class="card ${S.seat==="last"?"onb":""}" data-act="seat" data-seat="last" style="width:100%;text-align:left"><strong>Number 1 picks last</strong><br><span class="muted tiny">Play runs from the highest number down. No extra trade.</span></button>
+  <div class="card" style="margin-top:.6rem"><div class="row" style="justify-content:space-between"><div><strong>Steals before a gift locks</strong><br><span class="muted tiny">${S.maxSteals===0?"Off. Just call numbers.":"After "+S.maxSteals+" steal"+(S.maxSteals===1?"":"s")+", it stays."}</span></div><div class="row"><button class="btn ghost" style="width:3rem" data-act="steals" data-dir="-1" aria-label="Fewer steals">−</button><span class="num" style="font-size:1.6rem">${S.maxSteals}</span><button class="btn ghost" style="width:3rem" data-act="steals" data-dir="1" aria-label="More steals">+</button></div></div>
+  ${S.seat==="first-and-last" && S.maxSteals>0 ? `<button class="link" data-act="finale" style="margin-top:.6rem">Last trade for number 1: ${S.finale?"On":"Off"}</button>`:""}
+  </div>`;
+}
+function tag(){
+  const tab=S.panel==="gifts"?"gifts":"numbers";
+  const people=S.guests.slice().sort((a,b)=>(S.turnByGuest[a.id]||0)-(S.turnByGuest[b.id]||0));
+  const dir=S.seat==="last"?"Play from the highest number down to 1. Number 1 picks last.":(S.finale&&S.maxSteals>0?"Play from 1 upward. Number 1 opens, then gets one last trade.":"Play from 1 upward. No extra trade.");
+  let body="";
+  if(tab==="numbers"){
+    body=`<p class="muted">${esc(dir)} Read these out. Don't open Gifts in front of the room.</p><div class="stack">${people.map(g=>{ const n=S.turnByGuest[g.id]; const role=n===1?(S.seat==="last"?"Picks last":(S.finale&&S.maxSteals>0?"Opens first · last trade":"Opens first")):""; return `<div class="row"><span class="num" style="width:2.4rem;font-size:1.8rem">${n}</span><span><strong>${esc(g.name)}</strong>${role?`<br><span class="tiny" style="color:var(--mark)">${role}</span>`:""}</span></div>`; }).join("")}</div>`;
+  } else {
+    const nums=giftNumbers();
+    let n=S.giftFocus||nums[0];
+    if(!nums.includes(n)) n=nums[0];
+    const owner=guestById(S.bringerByGift[String(n)]);
+    const tagged=S.tagged.includes(n);
+    body=`<p class="host">Host only. Hide this number on the gift — under the pot, or on the back of the frame.</p>
+    <p class="muted tiny">${S.tagged.length} of ${nums.length} tagged</p>
+    <article class="card"><p class="eye">Gift number</p><p class="big">${n}</p><p>${esc(owner.name)}</p><p class="muted tiny">Drew number ${S.turnByGuest[owner.id]}</p>
+    <div class="split" style="margin:.6rem 0"><button class="btn ${owner.kind==="plant"?"primary":"ghost"}" data-act="kind" data-id="${owner.id}" data-kind="plant">Plant</button><button class="btn ${owner.kind==="art"?"primary":"ghost"}" data-act="kind" data-id="${owner.id}" data-kind="art">Art</button></div>
+    <input data-field="note" data-id="${owner.id}" value="${esc(owner.note)}" aria-label="What is it">
+    <div class="split" style="margin-top:.5rem"><button class="btn ghost" data-act="gprev" ${n<=1?"disabled":""}>Previous</button><button class="btn ghost" data-act="gnext" ${n>=nums.length?"disabled":""}>Next</button></div></article>`;
+    body += dock(btn(tagged?"Tagged · tap to undo":"Mark this one tagged", "tag", tagged?"ghost":"primary")+btn("Start the exchange","start","ghost"));
+  }
+  return `<div class="top"><div><p class="eye">${esc(S.name)}</p><h1>${tab==="numbers"?"Read the numbers":"Label the gifts"}</h1></div><button class="link" data-act="edit-room">Edit room</button></div>
+  <div class="split" style="margin-bottom:.8rem"><button class="btn ${tab==="numbers"?"primary":"ghost"}" data-act="tab" data-tab="numbers">Numbers</button><button class="btn ${tab==="gifts"?"primary":"ghost"}" data-act="tab" data-tab="gifts">Gifts</button></div>
+  ${body}
+  ${tab==="numbers"?dock(btn("Label the gifts","tab-gifts")):""}`;
+}
+function live(){
+  if(S.spotlight) return spotlight();
+  if(S.phase==="finale") return finale();
+  if(S.phase==="done") return done();
+  const actor=currentActor();
+  const hidden=unopened().length;
+  const responding=!!S.responderId;
+  const seq=playSequence();
+  const start=responding?S.nextIndex:S.nextIndex+1;
+  const next=[];
+  for(let i=start;i<seq.length && next.length<3;i++){ const g=guestByNumber(seq[i]); if(g && g.id!==actor?.id && !holdingOf(g.id)) next.push(g); }
+  const canAny=S.holdings.some(h=>canSteal(h.giftNumber)===null);
+  const stealLabel=S.holdings.length===0?"Nothing open to steal":canAny?"Steal an open gift":(S.blockedGift!=null?"Not the one just taken":"Every open gift is locked");
+  const openCards=[...S.holdings].reverse().map(h=>card(h)).join("") || `<p class="muted">Nothing open yet. The first call starts the table.</p>`;
+  let panel="";
+  if(S.panel==="open"){
+    const avail=unopened();
+    panel=`<div class="card" style="margin-top:1rem"><h2>Call a number</h2><p class="muted tiny">The gift stays a secret until you reveal.</p><div class="grid4" style="margin-top:.6rem">${avail.map(n=>`<button class="${S.picked===n?"on":""}" data-act="pick" data-n="${n}">${n}</button>`).join("")}</div>${btn(S.picked?"Reveal gift "+S.picked:"Tap a number","reveal","primary",!S.picked)}</div>`;
+  }
+  if(S.panel==="steal"){
+    panel=`<div class="card" style="margin-top:1rem"><h2>Steal an open gift</h2><div class="stack">${S.holdings.slice().sort((a,b)=>a.giftNumber-b.giftNumber).map(h=>{ const o=guestById(h.ownerId), who=guestById(h.holderId); const why=canSteal(h.giftNumber); return `<button class="card" data-act="dosteal" data-n="${h.giftNumber}" ${why?"disabled":""} style="text-align:left"><strong>${esc(giftTitle(o))}</strong><br><span class="muted tiny">Gift ${h.giftNumber} · with ${esc(who.name)}${why?" · "+esc(why):""}</span></button>`; }).join("")}</div></div>`;
+  }
+  return `<div class="top"><p class="eye">${esc(S.name)}</p><span><button class="link" data-act="undo" ${S.past.length?"":"disabled"}>Undo</button> <button class="link" data-act="abandon">Abandon</button></span></div>
+  ${S.notice?`<p class="alert">${esc(S.notice)}</p>`:""}
+  <p class="muted tiny">${S.holdings.length} open · ${hidden} still hidden</p>
+  <p class="eye" style="margin-top:.8rem">${responding?"Pick again":"Now choosing"}</p>
+  <h1 style="font-style:italic">${esc(actor?actor.name:"—")}</h1>
+  <p class="muted">Number ${actor?S.turnByGuest[actor.id]:""}</p>
+  <p class="muted">${responding?`Your gift was just taken. Call a new number, or steal a different open gift.${S.blockedGift!=null?" Not gift "+S.blockedGift+".":""}`:(S.maxSteals>0?"Call a gift number, or steal one that's already open.":"Call a gift number.")}</p>
+  ${next.length?`<h2 style="margin-top:1.2rem;font-size:1rem;letter-spacing:.14em;text-transform:uppercase" class="muted">Up next</h2><div class="stack">${next.map(g=>`<div class="row" style="justify-content:space-between"><span>${esc(g.name)}</span><span class="muted tiny">Number ${S.turnByGuest[g.id]}</span></div>`).join("")}</div>`:""}
+  <h2 style="margin-top:1.2rem;font-size:1rem;letter-spacing:.14em;text-transform:uppercase" class="muted">Open on the table</h2>
+  <div class="stack">${openCards}</div>
+  ${panel}
+  ${dock(btn("Call a number","show-open","primary",hidden===0)+(S.maxSteals>0?btn(stealLabel,"show-steal","ghost",!canAny):""))}`;
+}
+function card(h){ const o=guestById(h.ownerId), who=guestById(h.holderId); const locked=isLocked(h); return `<article class="card"><p class="muted tiny">Gift ${h.giftNumber}</p><h2 style="font-size:1.45rem">${esc(giftTitle(o))}</h2><p class="tiny muted">Brought by <span style="color:var(--fg)">${esc(o.name)}</span> · With <span style="color:var(--fg)">${esc(who.name)}</span></p><p class="tiny muted">${S.maxSteals>0?(locked?"Locked":h.steals===0?"Not stolen yet":"Stolen "+h.steals+" of "+S.maxSteals):""}</p></article>`; }
+function spotlight(){ const sp=S.spotlight; const actor=guestById(sp.actorId); const h=holdingByGift(sp.giftNumber); const owner=guestById(h.ownerId); const from=sp.fromId?guestById(sp.fromId):null; const locked=isLocked(h); const line=sp.kind==="opened"?`It's with ${actor.name}, unless someone steals it.`:`${actor.name} took it from ${from?from.name:"someone"}.${locked?" It's locked now.":from?" "+from.name+" picks again.":" They pick again."}`; const label=S.phase==="finale"?"Last trade":S.phase==="done"?"See the room":(S.responderId&&currentActor()?currentActor().name.split(" ")[0]+" picks":"Next"); return `<div class="top"><p class="eye">${sp.kind==="opened"?"Opened":"Stolen"}</p><button class="link" data-act="undo">Undo</button></div><p class="muted tiny">Gift ${h.giftNumber}</p><h1>${esc(giftTitle(owner))}</h1><p>${esc(owner.kind==="art"?"Art":"Plant")} <span class="muted">brought by ${esc(owner.name)}</span></p><p class="muted">${esc(line)}</p>${dock(btn(esc(label),"dismiss"))}`; }
+function finale(){ const p1=guestByNumber(1); const mine=holdingOf(p1.id); const others=S.holdings.filter(h=>h.holderId!==p1.id); return `<div class="top"><p class="eye">Last trade</p><button class="link" data-act="undo">Undo</button></div><h1 style="font-style:italic">${esc(p1.name)}</h1><p class="muted">One trade, then the night ends. Locked gifts stay. Nobody picks again after this.</p><p class="muted tiny" style="margin-top:.8rem">Holding now</p>${card(mine)}<h2 style="margin-top:1rem;font-size:1rem" class="muted">TRADE FOR</h2><div class="stack">${others.map(h=>{ const locked=isLocked(h); return card(h)+btn(locked?"Locked":"Trade for gift "+h.giftNumber, "swap", locked?"ghost":"primary", locked).replace("data-act=\"swap\"", `data-act="swap" data-n="${h.giftNumber}"`); }).join("")}</div>${dock(btn("Keep it","keep"))}`; }
+function done(){ const rows=S.guests.slice().sort((a,b)=>(S.turnByGuest[a.id]||0)-(S.turnByGuest[b.id]||0)).map(holder=>{ const h=holdingOf(holder.id); const o=h?guestById(h.ownerId):null; return h&&o?`<article class="card"><p class="muted tiny">Number ${S.turnByGuest[holder.id]}</p><h2>${esc(holder.name)}</h2><p>${esc(giftTitle(o))}</p><p class="tiny muted">${o.id===holder.id?"Their own gift":"Brought by "+esc(o.name)} · Gift ${h.giftNumber}</p></article>`:""; }).join(""); return `<p class="eye">That's the room</p><h1>Who goes home with what</h1><div class="stack">${rows}</div>${dock(btn("Same guests, new draw","edit-room"))}<p style="margin-top:.6rem"><button class="link" data-act="reset">Clear the room</button></p>`; }
+document.body.addEventListener("click", (e)=>{
+  const t=e.target.closest("[data-act]");
+  if(!t) return;
+  const act=t.dataset.act;
+  if(act==="deal") deal();
+  else if(act==="sample"){ if(S.phase!=="setup") return; if(S.guests.length && !confirm("Replace this room with 25 sample guests?")) return; S.guests=SAMPLE.map(([name,kind,note])=>({id:uid(),name,kind,note})); S.notice=null; save(); draw(); }
+  else if(act==="paste-toggle"){ const p=document.getElementById("paste"); if(p) p.style.display=p.style.display==="none"?"block":"none"; }
+  else if(act==="paste-add"){ const box=document.getElementById("pastebox"); const names=(box.value||"").split(/\n+/).map(s=>s.trim().slice(0,40)).filter(Boolean); const room=CAP-S.guests.length; S.guests=[...S.guests, ...names.slice(0,room).map(name=>({id:uid(),name,kind:"plant",note:""}))]; S.notice=null; save(); draw(); }
+  else if(act==="remove"){ S.guests=S.guests.filter(g=>g.id!==t.dataset.id); save(); draw(); }
+  else if(act==="kind"){ S.guests=S.guests.map(g=>g.id===t.dataset.id?{...g,kind:t.dataset.kind}:g); save(); draw(); }
+  else if(act==="seat"){ S.seat=t.dataset.seat; save(); draw(); }
+  else if(act==="steals"){ const prev=S.maxSteals; const n=Math.max(0, Math.min(5, prev+Number(t.dataset.dir))); S.maxSteals=n; if(n===0) S.finale=false; else if(prev===0) S.finale=true; save(); draw(); }
+  else if(act==="finale"){ S.finale=!S.finale; save(); draw(); }
+  else if(act==="tab"){ S.panel=t.dataset.tab; save(); draw(); }
+  else if(act==="tab-gifts"){ S.panel="gifts"; save(); draw(); }
+  else if(act==="gprev"){ S.giftFocus=Math.max(1,(S.giftFocus||1)-1); save(); draw(); }
+  else if(act==="gnext"){ S.giftFocus=Math.min(S.guests.length,(S.giftFocus||1)+1); save(); draw(); }
+  else if(act==="tag"){ const n=S.giftFocus; const has=S.tagged.includes(n); S.tagged=has?S.tagged.filter(x=>x!==n):[...S.tagged,n]; if(!has) S.giftFocus=Math.min(S.guests.length, n+1); save(); draw(); }
+  else if(act==="start"){ const left=giftNumbers().filter(n=>!S.tagged.includes(n)).length; if(left && !confirm(left+" gifts aren't marked tagged. Start anyway?")) return; begin(); }
+  else if(act==="edit-room"){ if(S.phase!=="tag" && S.phase!=="done" && !confirm("Throw out the numbers and the night so far? Names stay.")) return; if(S.phase==="tag" && !confirm("Throw out these numbers? Names stay.")) return; const guests=S.guests, name=S.name, maxSteals=S.maxSteals, finale=S.finale, seat=S.seat; S=blank(); S.guests=guests; S.name=name; S.maxSteals=maxSteals; S.finale=finale; S.seat=seat; save(); draw(); }
+  else if(act==="show-open"){ S.panel=S.panel==="open"?null:"open"; S.picked=null; save(); draw(); }
+  else if(act==="show-steal"){ S.panel=S.panel==="steal"?null:"steal"; save(); draw(); }
+  else if(act==="pick"){ S.picked=Number(t.dataset.n); save(); draw(); }
+  else if(act==="reveal"){ if(S.picked) openGift(S.picked); }
+  else if(act==="dosteal"){ if(confirm("Take gift "+t.dataset.n+"? They pick again immediately.")) steal(Number(t.dataset.n)); }
+  else if(act==="dismiss"){ S.spotlight=null; save(); draw(); }
+  else if(act==="undo") undo();
+  else if(act==="keep") finaleKeep();
+  else if(act==="swap") finaleSwap(Number(t.dataset.n));
+  else if(act==="abandon"){ if(confirm("Abandon this draw? Names stay.")) { const guests=S.guests,name=S.name,maxSteals=S.maxSteals,finale=S.finale,seat=S.seat; S=blank(); Object.assign(S,{guests,name,maxSteals,finale,seat}); save(); draw(); } }
+  else if(act==="reset"){ if(confirm("Clear the whole room?")){ S=blank(); save(); draw(); } }
+});
+document.body.addEventListener("input", (e)=>{
+  const el=e.target;
+  if(!el.dataset || !el.dataset.field) return;
+  S.guests=S.guests.map(g=>g.id===el.dataset.id?{...g,[el.dataset.field]:el.value.slice(0, el.dataset.field==="note"?80:40)}:g);
+  save();
+});
+document.body.addEventListener("submit", (e)=>{
+  if(e.target.id!=="add") return;
+  e.preventDefault();
+  const input=document.getElementById("draft");
+  const name=(input.value||"").trim().slice(0,40);
+  if(!name){ S.notice="Type a name first."; draw(); return; }
+  if(S.guests.length>=CAP){ S.notice="40 is the limit for one phone."; draw(); return; }
+  S.guests=[...S.guests, {id:uid(), name, kind:"plant", note:""}];
+  S.notice=null; save(); draw();
+});
+draw();
+</script>
+</body>
+</html>
