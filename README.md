@@ -2,8 +2,10 @@
 
 Phone host console for a white elephant of art and plants. Nothing is wrapped. A hidden number does the hiding.
 
-Open this link on the phone you will host from. Do not use the GitHub file view — the phone will show source instead of the console.
+Open this on the phone you will host from:
 
-https://cdn.jsdelivr.net/gh/thomrainey/white-christmas@main/index.html
+https://rawcdn.githack.com/thomrainey/white-christmas/6679538c3e14be00b3fa67049e8639ff9ef546b0/index.html
 
-The night stays on that phone. There is no account. Add the page to your home screen if you want it one tap away.
+The first time, you will see a short warning from the file host. Tap **Open the page**. After that, the link opens straight into the console, and the night stays saved on that phone.
+
+Do not open the file view on GitHub. That shows the source, not the console.
